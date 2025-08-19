@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ENG Abdullah*لوحة الجداول — إدارة المحاضرات والتسليمات*</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#0f1724;
+      --muted:#94a3b8;
+      --text:#e6eef8;
+      --accent:#60a5fa;
+      --accent2:#8b5cf6;
+      --danger:#ef4444;
+      --success:#22c55e;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:"Cairo",system-ui,Segoe UI,Roboto,Arial; background:var(--bg); color:var(--text)}
+    /* NAVBAR FIXED HORIZONTAL */
+    header{position:fixed;top:0;left:0;right:0;background:rgba(6,10,18,0.7);backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,0.03);z-index:1000}
+    .nav{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px}
+    .brand{font-weight:700;color:var(--text);margin-inline-start:8px}
+    .tabs{display:flex;gap:8px;flex:1;justify-content:center}
+    .tab{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+    .tab.active{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#071022;box-shadow:0 8px 24px rgba(11,44,88,0.25)}
+    .nav-right{margin-inline-start:auto}
+    /* HERO / BACKGROUND SLIDES (covers full viewport behind content) */
+    .bg-slide{position:fixed;inset:0;z-index:-2;transition:opacity .9s ease}
+    .bg-slide img{width:100%;height:100%;object-fit:cover;display:block}
+    .bg-overlay{position:fixed;inset:0;background:linear-gradient(180deg, rgba(2,6,23,0.1), rgba(2,6,23,0.6));z-index:-1}
+    /* container */
+    main{max-width:1200px;margin:120px auto 60px;padding:20px}
+    /* CARD bigger */
+    .card{background:linear-gradient(180deg,var(--card),#071226);border-radius:18px;padding:22px;margin-bottom:26px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 30px rgba(2,6,23,.6)}
+    h2{margin:0 0 16px;font-size:20px;color:var(--text);text-align:center}
+    /* Table */
+    table{width:100%;border-collapse:collapse;border-radius:12px;overflow:hidden}
+    thead th{background:rgba(255,255,255,0.03);padding:12px 10px;text-align:center;color:var(--muted);font-size:13px;border-bottom:1px solid rgba(255,255,255,0.04)}
+    tbody td{padding:10px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.03);font-size:14px}
+    tbody tr td:last-child{white-space:nowrap}
+    tbody tr:nth-child(even) td{background:rgba(255,255,255,0.01)}
+    /* form: labels above inputs (vertical), but we'll present table rows horizontally */
+    form .field{margin-bottom:12px}
+    form label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input[type="text"], input[type="time"], input[type="datetime-local"], input[type="number"], select{
+      width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:var(--text)
+    }
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+    .btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+    button.btn{padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+    button.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#071022}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+    button.warn{background:var(--danger);color:#fff}
+    .small-btn{padding:6px 8px;border-radius:8px;font-weight:700;cursor:pointer;border:none}
+    .edit-btn{background:#f59e0b;color:#071022}
+    .save-btn{background:var(--success);color:#071022}
+    .del-btn{background:var(--danger);color:white}
+    .muted{color:var(--muted);font-size:13px;margin-top:8px}
+    /* responsive */
+    @media (max-width:880px){
+      .tabs{gap:6px}
+      .form-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <!-- Background slides (random images) -->
+  <div class="bg-slide" id="bgSlide"><img src="" alt="bg" id="bgImg"></div>
+  <div class="bg-overlay"></div>
+
+  <!-- NAV -->
+  <header>
+    <div class="nav">
+      <div class="brand">📚 MySchedule</div>
+      <div class="tabs" role="tablist" aria-label="Navigation tabs">
+        <button class="tab active" data-page="lectures">المحاضرات</button>
+        <button class="tab" data-page="assignments">التسليمات</button>
+        <button class="tab" data-page="quizzes">الكويزات</button>
+        <button class="tab" data-page="study">المذاكرة</button>
+        <button class="tab" data-page="exams">الامتحانات</button>
+        <button class="tab" data-page="grades">الدرجات</button>
+      </div>
+      <div class="nav-right"></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- LECTURES -->
+    <section id="page-lectures" class="card page">
+      <h2>جدول المحاضرات</h2>
+      <!-- table (rows horizontal) -->
+      <table id="tbl-lectures" aria-label="جدول المحاضرات">
+        <thead>
+          <tr>
+            <th>اليوم</th><th>النوع</th><th>المادة</th><th>كود</th><th>بداية</th><th>نهاية</th><th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <!-- form (labels above inputs vertically) -->
+      <form id="form-lecture" class="form-grid" onsubmit="return false">
+        <div class="field"><label>اليوم</label><select id="lec-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></div>
+        <div class="field"><label>النوع</label><select id="lec-type"><option>محاضرة</option><option>سكشن</option></select></div>
+        <div class="field"><label>المادة</label><input id="lec-name" type="text" placeholder="مثال: دوائر إلكترونية"></div>
+        <div class="field"><label>كود المادة</label><input id="lec-code" type="text" placeholder="مثال: ECE212"></div>
+        <div class="field"><label>بداية</label><input id="lec-start" type="time"></div>
+        <div class="field"><label>نهاية</label><input id="lec-end" type="time"></div>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end" class="btn-row">
+          <button class="btn primary" id="lec-add">➕ حفظ المحاضرة</button>
+        </div>
+      </form>
+      <div class="muted">يمكنك تعديل أو حذف أي صف من جدول المحاضرات بالضغط على الأزرار.</div>
+    </section>
+
+    <!-- ASSIGNMENTS -->
+    <section id="page-assignments" class="card page" style="display:none">
+      <h2>التسليمات والشيتات</h2>
+      <table id="tbl-assignments">
+        <thead><tr><th>اليوم</th><th>المادة</th><th>الحالة</th><th>تاريخ</th><th>إجراءات</th></tr></thead><tbody></tbody>
+      </table>
+      <form id="form-assign" class="form-grid" onsubmit="return false">
+        <div class="field"><label>اليوم</label><select id="ass-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></div>
+        <div class="field"><label>المادة</label><input id="ass-subj" type="text" placeholder="اسم المادة"></div>
+        <div class="field"><label>الحالة</label><select id="ass-status"><option>غير مكتمل</option><option>جاري العمل</option><option>مكتمل</option></select></div>
+        <div class="field"><label>تاريخ الاستحقاق (اختياري)</label><input id="ass-date" type="date"></div>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end" class="btn-row">
+          <button class="btn primary" id="ass-add">➕ حفظ التسليم</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- QUIZZES -->
+    <section id="page-quizzes" class="card page" style="display:none">
+      <h2>جدول الكويزات</h2>
+      <table id="tbl-quizzes"><thead><tr><th>اليوم</th><th>المادة</th><th>الوصف</th><th>تاريخ</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+      <form id="form-quiz" class="form-grid" onsubmit="return false">
+        <div class="field"><label>اليوم</label><select id="quiz-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></div>
+        <div class="field"><label>المادة</label><input id="quiz-subj" type="text"></div>
+        <div class="field"><label>الوصف</label><input id="quiz-desc" type="text"></div>
+        <div class="field"><label>تاريخ (اختياري)</label><input id="quiz-date" type="date"></div>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end" class="btn-row">
+          <button class="btn primary" id="quiz-add">➕ حفظ الكويز</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- STUDY -->
+    <section id="page-study" class="card page" style="display:none">
+      <h2>خطة المذاكرة</h2>
+      <table id="tbl-study"><thead><tr><th>اليوم</th><th>المادة</th><th>الموضوع</th><th>من</th><th>إلى</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+      <form id="form-study" class="form-grid" onsubmit="return false">
+        <div class="field"><label>اليوم</label><select id="study-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></div>
+        <div class="field"><label>المادة</label><input id="study-subj" type="text"></div>
+        <div class="field"><label>الموضوع</label><input id="study-topic" type="text"></div>
+        <div class="field"><label>من</label><input id="study-from" type="time"></div>
+        <div class="field"><label>إلى</label><input id="study-to" type="time"></div>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end" class="btn-row">
+          <button class="btn primary" id="study-add">➕ حفظ المذاكرة</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- EXAMS -->
+    <section id="page-exams" class="card page" style="display:none">
+      <h2>الامتحانات</h2>
+      <table id="tbl-exams"><thead><tr><th>المادة</th><th>الموعد</th><th>المدة (ساعات)</th><th>المتبقي</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+      <form id="form-exam" class="form-grid" onsubmit="return false">
+        <div class="field"><label>المادة</label><input id="exam-subj" type="text"></div>
+        <div class="field"><label>الموعد (تاريخ ووقت)</label><input id="exam-date" type="datetime-local"></div>
+        <div class="field"><label>المدة (ساعات)</label><input id="exam-duration" type="number" min="0" step="0.5"></div>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end" class="btn-row">
+          <button class="btn primary" id="exam-add">➕ حفظ الامتحان</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- GRADES -->
+    <section id="page-grades" class="card page" style="display:none">
+      <h2>الدرجات</h2>
+      <table id="tbl-grades"><thead><tr><th>المادة</th><th>الميد</th><th>أعمال السنة</th><th>الفاينل</th><th>العظمى</th><th>المجموع</th><th>النسبة%</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+      <form id="form-grade" class="form-grid" onsubmit="return false">
+        <div class="field"><label>المادة</label><input id="grade-subj" type="text"></div>
+        <div class="field"><label>درجة الميد</label><input id="grade-mid" type="number" min="0"></div>
+        <div class="field"><label>أعمال السنة</label><input id="grade-work" type="number" min="0"></div>
+        <div class="field"><label>درجة الفاينل</label><input id="grade-final" type="number" min="0"></div>
+        <div class="field"><label>الدرجة العظمى</label><input id="grade-max" type="number" min="1"></div>
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end" class="btn-row">
+          <button class="btn primary" id="grade-add">➕ حفظ الدرجة</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+<script>
+/* ---------------------------
+   Utilities
+----------------------------*/
+const uid = () => Math.random().toString(36).slice(2,9);
+const storageKey = 'myschedule.data.v1';
+let data = {
+  lectures: [],
+  assignments: [],
+  quizzes: [],
+  study: [],
+  exams: [],
+  grades: []
+};
+// load/save
+function loadData(){
+  try{
+    const raw = localStorage.getItem(storageKey);
+    if(raw) data = JSON.parse(raw);
+  }catch(e){ console.error(e) }
+}
+function saveData(){ localStorage.setItem(storageKey, JSON.stringify(data)) }
+
+/* ---------------------------
+   Background images (random)
+----------------------------*/
+const bgList = [
+  "https://images.unsplash.com/photo-1510936111840-65e151ad71bb?q=80&w=1600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1498050108023-c5249f4df085?q=80&w=1600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=1600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?q=80&w=1600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1507842217343-583bb7270b66?q=80&w=1600&auto=format&fit=crop"
+];
+let bgIndex = 0;
+function changeBg(){
+  bgIndex = (bgIndex + 1) % bgList.length;
+  document.getElementById('bgImg').src = bgList[bgIndex];
+}
+document.getElementById('bgImg').src = bgList[0];
+setInterval(changeBg, 5000);
+
+/* ---------------------------
+   Navigation (tabs)
+----------------------------*/
+const tabs = document.querySelectorAll('.tab');
+const pages = document.querySelectorAll('.page');
+tabs.forEach(t=>{
+  t.addEventListener('click', ()=>{
+    tabs.forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const id = 'page-'+t.dataset.page;
+    pages.forEach(p=>p.style.display='none');
+    document.getElementById(id).style.display='block';
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+// show initial page
+pages.forEach(p=>p.style.display='none');
+document.getElementById('page-lectures').style.display='block';
+
+/* ---------------------------
+   Render functions for each table
+----------------------------*/
+function renderLectures(){
+  const tbody = document.querySelector('#tbl-lectures tbody');
+  tbody.innerHTML = '';
+  data.lectures.forEach(item=>{
+    const tr = document.createElement('tr');
+    tr.dataset.id = item.id;
+    tr.innerHTML = `
+      <td>${item.day}</td>
+      <td>${item.type}</td>
+      <td>${item.name}</td>
+      <td>${item.code}</td>
+      <td>${item.start}</td>
+      <td>${item.end}</td>
+      <td>
+        <button class="small-btn edit-btn" data-action="edit" data-which="lecture" data-id="${item.id}">تعديل</button>
+        <button class="small-btn del-btn" data-action="delete" data-which="lecture" data-id="${item.id}">حذف</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderAssignments(){
+  const tbody = document.querySelector('#tbl-assignments tbody');
+  tbody.innerHTML = '';
+  data.assignments.forEach(it=>{
+    const tr = document.createElement('tr');
+    tr.dataset.id = it.id;
+    tr.innerHTML = `
+      <td>${it.day}</td>
+      <td>${it.subj}</td>
+      <td>${it.status}</td>
+      <td>${it.date||''}</td>
+      <td>
+        <button class="small-btn edit-btn" data-action="edit" data-which="assignment" data-id="${it.id}">تعديل</button>
+        <button class="small-btn del-btn" data-action="delete" data-which="assignment" data-id="${it.id}">حذف</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderQuizzes(){
+  const tbody = document.querySelector('#tbl-quizzes tbody');
+  tbody.innerHTML = '';
+  data.quizzes.forEach(it=>{
+    const tr = document.createElement('tr');
+    tr.dataset.id = it.id;
+    tr.innerHTML = `
+      <td>${it.day}</td><td>${it.subj}</td><td>${it.desc||''}</td><td>${it.date||''}</td>
+      <td>
+        <button class="small-btn edit-btn" data-action="edit" data-which="quiz" data-id="${it.id}">تعديل</button>
+        <button class="small-btn del-btn" data-action="delete" data-which="quiz" data-id="${it.id}">حذف</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderStudy(){
+  const tbody = document.querySelector('#tbl-study tbody');
+  tbody.innerHTML = '';
+  data.study.forEach(it=>{
+    const tr = document.createElement('tr');
+    tr.dataset.id = it.id;
+    tr.innerHTML = `<td>${it.day}</td><td>${it.subj}</td><td>${it.topic||''}</td><td>${it.from||''}</td><td>${it.to||''}</td>
+      <td>
+        <button class="small-btn edit-btn" data-action="edit" data-which="study" data-id="${it.id}">تعديل</button>
+        <button class="small-btn del-btn" data-action="delete" data-which="study" data-id="${it.id}">حذف</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+let examIntervals = {}; // keep intervals to update remaining time
+function renderExams(){
+  const tbody = document.querySelector('#tbl-exams tbody');
+  tbody.innerHTML = '';
+  // clear old intervals
+  Object.values(examIntervals).forEach(id=>clearInterval(id));
+  examIntervals = {};
+  data.exams.forEach(it=>{
+    const tr = document.createElement('tr');
+    tr.dataset.id = it.id;
+    tr.innerHTML = `<td>${it.subj}</td><td>${new Date(it.date).toLocaleString()}</td><td>${it.duration} س</td><td class="remain">—</td>
+      <td>
+        <button class="small-btn edit-btn" data-action="edit" data-which="exam" data-id="${it.id}">تعديل</button>
+        <button class="small-btn del-btn" data-action="delete" data-which="exam" data-id="${it.id}">حذف</button>
+      </td>`;
+    tbody.appendChild(tr);
+    const cell = tr.querySelector('.remain');
+    function tick(){
+      const diff = new Date(it.date) - new Date();
+      if(diff<=0){ cell.textContent = 'بدأ'; return; }
+      const hrs = Math.floor(diff/1000/3600);
+      const mins = Math.floor((diff/1000/60)%60);
+      const secs = Math.floor((diff/1000)%60);
+      cell.textContent = `${hrs} س ${mins} د ${secs} ث`;
+    }
+    tick();
+    examIntervals[it.id] = setInterval(tick,1000);
+  });
+}
+
+function renderGrades(){
+  const tbody = document.querySelector('#tbl-grades tbody');
+  tbody.innerHTML = '';
+  data.grades.forEach(it=>{
+    const total = (Number(it.mid)||0)+(Number(it.work)||0)+(Number(it.final)||0);
+    const pct = it.max ? ((total/Number(it.max))*100).toFixed(2)+'%' : '-';
+    const tr = document.createElement('tr');
+    tr.dataset.id = it.id;
+    tr.innerHTML = `<td>${it.subj}</td><td>${it.mid}</td><td>${it.work}</td><td>${it.final}</td><td>${it.max}</td><td>${total}</td><td>${pct}</td>
+      <td>
+        <button class="small-btn edit-btn" data-action="edit" data-which="grade" data-id="${it.id}">تعديل</button>
+        <button class="small-btn del-btn" data-action="delete" data-which="grade" data-id="${it.id}">حذف</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------------------------
+   Initial load & render
+----------------------------*/
+loadData();
+renderAll();
+function renderAll(){
+  renderLectures(); renderAssignments(); renderQuizzes(); renderStudy(); renderExams(); renderGrades();
+}
+
+/* ---------------------------
+   Add handlers (save) for forms
+----------------------------*/
+// Lectures
+document.getElementById('lec-add').addEventListener('click', ()=>{
+  const item = {
+    id: uid(),
+    day: document.getElementById('lec-day').value,
+    type: document.getElementById('lec-type').value,
+    name: document.getElementById('lec-name').value.trim(),
+    code: document.getElementById('lec-code').value.trim(),
+    start: document.getElementById('lec-start').value,
+    end: document.getElementById('lec-end').value
+  };
+  if(!item.name){ alert('اكتب اسم المادة'); return; }
+  data.lectures.push(item);
+  saveData(); renderLectures(); clearLectureForm();
+});
+function clearLectureForm(){ ['lec-name','lec-code','lec-start','lec-end'].forEach(id=>document.getElementById(id).value='') }
+
+// Assignments
+document.getElementById('ass-add').addEventListener('click', ()=>{
+  const it = { id: uid(), day: document.getElementById('ass-day').value, subj: document.getElementById('ass-subj').value.trim(), status: document.getElementById('ass-status').value, date: document.getElementById('ass-date').value || ''};
+  if(!it.subj){ alert('اكتب اسم المادة'); return; }
+  data.assignments.push(it); saveData(); renderAssignments(); clearAssignForm();
+});
+function clearAssignForm(){ ['ass-subj','ass-date'].forEach(id=>document.getElementById(id).value=''); document.getElementById('ass-status').value='غير مكتمل' }
+
+// Quizzes
+document.getElementById('quiz-add').addEventListener('click', ()=>{
+  const it = { id: uid(), day: document.getElementById('quiz-day').value, subj: document.getElementById('quiz-subj').value.trim(), desc: document.getElementById('quiz-desc').value.trim(), date: document.getElementById('quiz-date').value || ''};
+  if(!it.subj){ alert('اكتب اسم المادة'); return; }
+  data.quizzes.push(it); saveData(); renderQuizzes(); clearQuizForm();
+});
+function clearQuizForm(){ ['quiz-subj','quiz-desc','quiz-date'].forEach(id=>document.getElementById(id).value='') }
+
+// Study
+document.getElementById('study-add').addEventListener('click', ()=>{
+  const it = { id: uid(), day: document.getElementById('study-day').value, subj: document.getElementById('study-subj').value.trim(), topic: document.getElementById('study-topic').value.trim(), from: document.getElementById('study-from').value || '', to: document.getElementById('study-to').value || ''};
+  if(!it.subj){ alert('اكتب اسم المادة'); return; }
+  data.study.push(it); saveData(); renderStudy(); clearStudyForm();
+});
+function clearStudyForm(){ ['study-subj','study-topic','study-from','study-to'].forEach(id=>document.getElementById(id).value='') }
+
+// Exams
+document.getElementById('exam-add').addEventListener('click', ()=>{
+  const subj = document.getElementById('exam-subj').value.trim();
+  const dateVal = document.getElementById('exam-date').value;
+  const duration = Number(document.getElementById('exam-duration').value) || 0;
+  if(!subj || !dateVal){ alert('اكتب اسم المادة واختار الموعد'); return; }
+  const it = { id: uid(), subj, date: dateVal, duration };
+  data.exams.push(it); saveData(); renderExams(); clearExamForm();
+});
+function clearExamForm(){ ['exam-subj','exam-date','exam-duration'].forEach(id=>document.getElementById(id).value='') }
+
+// Grades
+document.getElementById('grade-add').addEventListener('click', ()=>{
+  const subj = document.getElementById('grade-subj').value.trim();
+  const mid = Number(document.getElementById('grade-mid').value)||0;
+  const work = Number(document.getElementById('grade-work').value)||0;
+  const fin = Number(document.getElementById('grade-final').value)||0;
+  const max = Number(document.getElementById('grade-max').value)||0;
+  if(!subj || max<=0){ alert('اكتب اسم المادة وحدد الدرجة العظمى'); return; }
+  const it = { id: uid(), subj, mid, work, final: fin, max };
+  data.grades.push(it); saveData(); renderGrades(); clearGradeForm();
+});
+function clearGradeForm(){ ['grade-subj','grade-mid','grade-work','grade-final','grade-max'].forEach(id=>document.getElementById(id).value='') }
+
+/* ---------------------------
+   Event delegation for edit/delete inline
+----------------------------*/
+document.addEventListener('click',(e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const action = btn.dataset.action;
+  const which = btn.dataset.which;
+  const id = btn.dataset.id;
+  // older generated buttons have classes not data attributes, handle by class and dataset stored at element
+  // if no data-action found, check class (for backward compat)
+  if(!action && btn.classList.contains('edit-btn')){
+    // try to read data attributes fallback
+    const fallbackWhich = btn.getAttribute('data-which') || btn.closest('td')?.dataset.which;
+    const fallbackId = btn.getAttribute('data-id');
+    handleEdit(fallbackWhich, fallbackId, btn);
+    return;
+  }
+  if(!action) return;
+  if(action==='delete'){
+    handleDelete(which,id);
+  } else if(action==='edit'){
+    handleEdit(which,id,btn);
+  } else if(action==='save-edit'){
+    handleSaveEdit(which,id,btn);
+  } else if(action==='cancel-edit'){
+    handleCancelEdit(which,id,btn);
+  }
+});
+
+/* ---------------------------
+   Handlers: delete
+----------------------------*/
+function handleDelete(which,id){
+  if(!confirm('متأكد أنك تريد الحذف؟')) return;
+  switch(which){
+    case 'lecture':
+      data.lectures = data.lectures.filter(x=>x.id!==id); saveData(); renderLectures(); break;
+    case 'assignment':
+      data.assignments = data.assignments.filter(x=>x.id!==id); saveData(); renderAssignments(); break;
+    case 'quiz':
+      data.quizzes = data.quizzes.filter(x=>x.id!==id); saveData(); renderQuizzes(); break;
+    case 'study':
+      data.study = data.study.filter(x=>x.id!==id); saveData(); renderStudy(); break;
+    case 'exam':
+      data.exams = data.exams.filter(x=>x.id!==id); saveData(); renderExams(); break;
+    case 'grade':
+      data.grades = data.grades.filter(x=>x.id!==id); saveData(); renderGrades(); break;
+  }
+}
+
+/* ---------------------------
+   Handlers: edit (inline)
+----------------------------*/
+function handleEdit(which,id,btn){
+  // find row
+  let row;
+  switch(which){
+    case 'lecture': row = document.querySelector(`#tbl-lectures tbody tr[data-id="${id}"]`); break;
+    case 'assignment': row = document.querySelector(`#tbl-assignments tbody tr[data-id="${id}"]`); break;
+    case 'quiz': row = document.querySelector(`#tbl-quizzes tbody tr[data-id="${id}"]`); break;
+    case 'study': row = document.querySelector(`#tbl-study tbody tr[data-id="${id}"]`); break;
+    case 'exam': row = document.querySelector(`#tbl-exams tbody tr[data-id="${id}"]`); break;
+    case 'grade': row = document.querySelector(`#tbl-grades tbody tr[data-id="${id}"]`); break;
+  }
+  if(!row) return;
+  // if already in edit mode, do nothing
+  if(row.classList.contains('editing')) return;
+  row.classList.add('editing');
+  // replace cells with inputs/selects prefilled
+  if(which==='lecture'){
+    const item = data.lectures.find(x=>x.id===id);
+    row.innerHTML = `
+      <td><select class="edit-lec-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></td>
+      <td><select class="edit-lec-type"><option>محاضرة</option><option>سكشن</option></select></td>
+      <td><input class="edit-lec-name" type="text"></td>
+      <td><input class="edit-lec-code" type="text"></td>
+      <td><input class="edit-lec-start" type="time"></td>
+      <td><input class="edit-lec-end" type="time"></td>
+      <td>
+        <button class="small-btn save-btn" data-action="save-edit" data-which="lecture" data-id="${id}">حفظ</button>
+        <button class="small-btn" data-action="cancel-edit" data-which="lecture" data-id="${id}">إلغاء</button>
+      </td>`;
+    // set values
+    row.querySelector('.edit-lec-day').value = item.day;
+    row.querySelector('.edit-lec-type').value = item.type;
+    row.querySelector('.edit-lec-name').value = item.name;
+    row.querySelector('.edit-lec-code').value = item.code;
+    row.querySelector('.edit-lec-start').value = item.start;
+    row.querySelector('.edit-lec-end').value = item.end;
+  }
+  else if(which==='assignment'){
+    const item = data.assignments.find(x=>x.id===id);
+    row.innerHTML = `
+      <td><select class="edit-ass-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></td>
+      <td><input class="edit-ass-subj" type="text"></td>
+      <td><select class="edit-ass-status"><option>غير مكتمل</option><option>جاري العمل</option><option>مكتمل</option></select></td>
+      <td><input class="edit-ass-date" type="date"></td>
+      <td>
+        <button class="small-btn save-btn" data-action="save-edit" data-which="assignment" data-id="${id}">حفظ</button>
+        <button class="small-btn" data-action="cancel-edit" data-which="assignment" data-id="${id}">إلغاء</button>
+      </td>`;
+    row.querySelector('.edit-ass-day').value = item.day;
+    row.querySelector('.edit-ass-subj').value = item.subj;
+    row.querySelector('.edit-ass-status').value = item.status;
+    row.querySelector('.edit-ass-date').value = item.date || '';
+  }
+  else if(which==='quiz'){
+    const item = data.quizzes.find(x=>x.id===id);
+    row.innerHTML = `
+      <td><select class="edit-quiz-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></td>
+      <td><input class="edit-quiz-subj" type="text"></td>
+      <td><input class="edit-quiz-desc" type="text"></td>
+      <td><input class="edit-quiz-date" type="date"></td>
+      <td>
+        <button class="small-btn save-btn" data-action="save-edit" data-which="quiz" data-id="${id}">حفظ</button>
+        <button class="small-btn" data-action="cancel-edit" data-which="quiz" data-id="${id}">إلغاء</button>
+      </td>`;
+    row.querySelector('.edit-quiz-day').value = item.day;
+    row.querySelector('.edit-quiz-subj').value = item.subj;
+    row.querySelector('.edit-quiz-desc').value = item.desc || '';
+    row.querySelector('.edit-quiz-date').value = item.date || '';
+  }
+  else if(which==='study'){
+    const item = data.study.find(x=>x.id===id);
+    row.innerHTML = `
+      <td><select class="edit-study-day"><option>الأحد</option><option>الإثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option><option>الجمعة</option><option>السبت</option></select></td>
+      <td><input class="edit-study-subj" type="text"></td>
+      <td><input class="edit-study-topic" type="text"></td>
+      <td><input class="edit-study-from" type="time"></td>
+      <td><input class="edit-study-to" type="time"></td>
+      <td>
+        <button class="small-btn save-btn" data-action="save-edit" data-which="study" data-id="${id}">حفظ</button>
+        <button class="small-btn" data-action="cancel-edit" data-which="study" data-id="${id}">إلغاء</button>
+      </td>`;
+    row.querySelector('.edit-study-day').value = item.day;
+    row.querySelector('.edit-study-subj').value = item.subj;
+    row.querySelector('.edit-study-topic').value = item.topic || '';
+    row.querySelector('.edit-study-from').value = item.from || '';
+    row.querySelector('.edit-study-to').value = item.to || '';
+  }
+  else if(which==='exam'){
+    const item = data.exams.find(x=>x.id===id);
+    row.innerHTML = `
+      <td><input class="edit-exam-subj" type="text"></td>
+      <td><input class="edit-exam-date" type="datetime-local"></td>
+      <td><input class="edit-exam-duration" type="number" min="0" step="0.5"></td>
+      <td class="remain">—</td>
+      <td>
+        <button class="small-btn save-btn" data-action="save-edit" data-which="exam" data-id="${id}">حفظ</button>
+        <button class="small-btn" data-action="cancel-edit" data-which="exam" data-id="${id}">إلغاء</button>
+      </td>`;
+    row.querySelector('.edit-exam-subj').value = item.subj;
+    // convert to local datetime format if possible
+    const dt = new Date(item.date);
+    const isoLocal = dt.toISOString().slice(0,16);
+    row.querySelector('.edit-exam-date').value = isoLocal;
+    row.querySelector('.edit-exam-duration').value = item.duration;
+  }
+  else if(which==='grade'){
+    const item = data.grades.find(x=>x.id===id);
+    row.innerHTML = `
+      <td><input class="edit-grade-subj" type="text"></td>
+      <td><input class="edit-grade-mid" type="number" min="0"></td>
+      <td><input class="edit-grade-work" type="number" min="0"></td>
+      <td><input class="edit-grade-final" type="number" min="0"></td>
+      <td><input class="edit-grade-max" type="number" min="1"></td>
+      <td class="total">—</td>
+      <td class="pct">—</td>
+      <td>
+        <button class="small-btn save-btn" data-action="save-edit" data-which="grade" data-id="${id}">حفظ</button>
+        <button class="small-btn" data-action="cancel-edit" data-which="grade" data-id="${id}">إلغاء</button>
+      </td>`;
+    row.querySelector('.edit-grade-subj').value = item.subj;
+    row.querySelector('.edit-grade-mid').value = item.mid;
+    row.querySelector('.edit-grade-work').value = item.work;
+    row.querySelector('.edit-grade-final').value = item.final;
+    row.querySelector('.edit-grade-max').value = item.max;
+  }
+}
+
+/* ---------------------------
+   Save edit (after inline edit)
+----------------------------*/
+function handleSaveEdit(which,id,btn){
+  const row = btn.closest('tr');
+  if(!row) return;
+  if(which==='lecture'){
+    const obj = data.lectures.find(x=>x.id===id);
+    obj.day = row.querySelector('.edit-lec-day').value;
+    obj.type = row.querySelector('.edit-lec-type').value;
+    obj.name = row.querySelector('.edit-lec-name').value.trim();
+    obj.code = row.querySelector('.edit-lec-code').value.trim();
+    obj.start = row.querySelector('.edit-lec-start').value;
+    obj.end = row.querySelector('.edit-lec-end').value;
+    saveData(); renderLectures();
+  } else if(which==='assignment'){
+    const obj = data.assignments.find(x=>x.id===id);
+    obj.day = row.querySelector('.edit-ass-day').value;
+    obj.subj = row.querySelector('.edit-ass-subj').value.trim();
+    obj.status = row.querySelector('.edit-ass-status').value;
+    obj.date = row.querySelector('.edit-ass-date').value || '';
+    saveData(); renderAssignments();
+  } else if(which==='quiz'){
+    const obj = data.quizzes.find(x=>x.id===id);
+    obj.day = row.querySelector('.edit-quiz-day').value;
+    obj.subj = row.querySelector('.edit-quiz-subj').value.trim();
+    obj.desc = row.querySelector('.edit-quiz-desc').value.trim();
+    obj.date = row.querySelector('.edit-quiz-date').value || '';
+    saveData(); renderQuizzes();
+  } else if(which==='study'){
+    const obj = data.study.find(x=>x.id===id);
+    obj.day = row.querySelector('.edit-study-day').value;
+    obj.subj = row.querySelector('.edit-study-subj').value.trim();
+    obj.topic = row.querySelector('.edit-study-topic').value.trim();
+    obj.from = row.querySelector('.edit-study-from').value || '';
+    obj.to = row.querySelector('.edit-study-to').value || '';
+    saveData(); renderStudy();
+  } else if(which==='exam'){
+    const obj = data.exams.find(x=>x.id===id);
+    obj.subj = row.querySelector('.edit-exam-subj').value.trim();
+    obj.date = row.querySelector('.edit-exam-date').value;
+    obj.duration = Number(row.querySelector('.edit-exam-duration').value)||0;
+    saveData(); renderExams();
+  } else if(which==='grade'){
+    const obj = data.grades.find(x=>x.id===id);
+    obj.subj = row.querySelector('.edit-grade-subj').value.trim();
+    obj.mid = Number(row.querySelector('.edit-grade-mid').value) || 0;
+    obj.work = Number(row.querySelector('.edit-grade-work').value) || 0;
+    obj.final = Number(row.querySelector('.edit-grade-final').value) || 0;
+    obj.max = Number(row.querySelector('.edit-grade-max').value) || 1;
+    saveData(); renderGrades();
+  }
+}
+
+/* ---------------------------
+   Cancel edit: re-render
+----------------------------*/
+function handleCancelEdit(which,id,btn){
+  // simply re-render the relevant table
+  switch(which){
+    case 'lecture': renderLectures(); break;
+    case 'assignment': renderAssignments(); break;
+    case 'quiz': renderQuizzes(); break;
+    case 'study': renderStudy(); break;
+    case 'exam': renderExams(); break;
+    case 'grade': renderGrades(); break;
+  }
+}
+
+/* ---------------------------
+   Misc: attach delete buttons created without dataset
+----------------------------*/
+// delegate click on small del-btn (some older code used class)
+document.addEventListener('click', (e)=>{
+  const d = e.target;
+  if(d.classList && d.classList.contains('del-btn')){
+    // find closest row and determine which table
+    const tr = d.closest('tr');
+    if(!tr) return;
+    const table = tr.closest('table');
+    let which;
+    if(table.id === 'tbl-lectures') which='lecture';
+    else if(table.id === 'tbl-assignments') which='assignment';
+    else if(table.id === 'tbl-quizzes') which='quiz';
+    else if(table.id === 'tbl-study') which='study';
+    else if(table.id === 'tbl-exams') which='exam';
+    else if(table.id === 'tbl-grades') which='grade';
+    const id = tr.dataset.id;
+    if(which && id) handleDelete(which,id);
+  }
+});
+
+/* ---------------------------
+   Initial render on load
+----------------------------*/
+renderAll();
+
+/* ---------------------------
+   Export / Import (optional) - small toolbar (not requested but handy)
+----------------------------*/
+(function addToolbar(){
+  const div = document.createElement('div');
+  div.style.position='fixed'; div.style.bottom='18px'; div.style.left='18px'; div.style.zIndex=1100;
+  div.innerHTML = `<button id="exportBtn" title="تصدير JSON" style="padding:8px 10px;border-radius:8px;border:none;background:rgba(255,255,255,0.06);color:var(--text);cursor:pointer;margin-right:6px">تصدير</button>
+                   <input id="importFile" type="file" accept=".json" style="display:none">
+                   <button id="importBtn" title="استيراد JSON" style="padding:8px 10px;border-radius:8px;border:none;background:rgba(255,255,255,0.06);color:var(--text);cursor:pointer">استيراد</button>`;
+  document.body.appendChild(div);
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(data, null, 2)],{type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='myschedule-export.json'; a.click();
+  });
+  document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = ()=> {
+      try{
+        const json = JSON.parse(r.result);
+        if(confirm('هل تريد استبدال كل البيانات بالاستيراد؟')){ data = json; saveData(); renderAll(); alert('تم الاستيراد'); }
+      }catch(err){ alert('ملف غير صالح') }
+    };
+    r.readAsText(f);
+  });
+})();
+
+</script>
+</body>
+</html>
